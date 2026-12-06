@@ -1,0 +1,9 @@
+{
+  "values": [
+    {"id": "biomeswevegone:redwood_thicket", "required": false},
+    {"id": "biomeswevegone:forgotten_forest", "required": false},
+    {"id": "biomeswevegone:black_forest", "required": false},
+    {"id": "biomeswevegone:dacite_ridges", "required": false},
+    {"id": "biomeswevegone:dacite_shore", "required": false}
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "values": [
+    {
+      "id": "biomeswevegone:coniferous_forest",
+      "required": false
+    },
+    "minecraft:snowy_taiga",
+    "minecraft:taiga"
+  ]
+}

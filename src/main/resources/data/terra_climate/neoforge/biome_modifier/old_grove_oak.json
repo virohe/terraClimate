@@ -1,0 +1,5 @@
+{
+  "type": "terra_climate:add_features",
+  "biomes": "#terra_climate:variety/old_grove_oak",
+  "features": "terra_climate:old_grove_oak"
+}

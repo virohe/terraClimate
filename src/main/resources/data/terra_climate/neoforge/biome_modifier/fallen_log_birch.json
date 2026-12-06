@@ -1,0 +1,5 @@
+{
+  "type": "terra_climate:add_features",
+  "biomes": "#terra_climate:variety/fallen_log_birch",
+  "features": "terra_climate:fallen_log_birch"
+}

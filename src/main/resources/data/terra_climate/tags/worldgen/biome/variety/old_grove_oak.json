@@ -1,0 +1,10 @@
+{
+  "values": [
+    {
+      "id": "biomeswevegone:temperate_grove",
+      "required": false
+    },
+    "minecraft:flower_forest",
+    "minecraft:forest"
+  ]
+}

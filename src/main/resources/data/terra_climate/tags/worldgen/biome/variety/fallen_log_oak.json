@@ -1,0 +1,14 @@
+{
+  "values": [
+    {
+      "id": "biomeswevegone:overgrowth_woodlands",
+      "required": false
+    },
+    {
+      "id": "biomeswevegone:temperate_grove",
+      "required": false
+    },
+    "minecraft:flower_forest",
+    "minecraft:forest"
+  ]
+}

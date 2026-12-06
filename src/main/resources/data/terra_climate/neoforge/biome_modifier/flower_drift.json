@@ -1,0 +1,5 @@
+{
+  "type": "terra_climate:add_features",
+  "biomes": "#terra_climate:variety/flower_drift",
+  "features": "terra_climate:flower_drift"
+}

@@ -1,0 +1,47 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="Virohe"
+description='''
+Climate from Terra Continental's geography: latitude, prevailing wind and ocean, rain shadow and
+altitude decide where every biome goes.
+'''
+
+[[mixins]]
+config="${mod_id}.mixins.json"
+
+[[dependencies.${mod_id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="[${neo_min_version},)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="terra_continental"
+    type="required"
+    reason="Terra Climate computes climate from Terra Continental's land and feeds it through TC's climate hook."
+    versionRange="[0.16.0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+# Loaded after BWG so this mod's edits to BWG's climate tags (data/biomeswevegone/tags) come last
+[[dependencies.${mod_id}]]
+    modId="biomeswevegone"
+    type="optional"
+    reason="Terra Climate rewrites some of BWG's climate tags to match its climate families."
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"

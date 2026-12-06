@@ -1,0 +1,6 @@
+{
+  "values": [
+    {"id": "biomeswevegone:weeping_witch_forest", "required": false}
+  ],
+  "remove": ["biomeswevegone:forgotten_forest"]
+}

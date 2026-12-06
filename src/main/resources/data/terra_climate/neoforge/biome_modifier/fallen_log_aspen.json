@@ -1,0 +1,11 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "biomeswevegone"
+    }
+  ],
+  "type": "terra_climate:add_features",
+  "biomes": "#terra_climate:variety/fallen_log_aspen",
+  "features": "terra_climate:fallen_log_aspen"
+}

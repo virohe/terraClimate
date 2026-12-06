@@ -1,0 +1,7 @@
+{
+  "values": [
+    {"id": "biomeswevegone:redwood_thicket", "required": false},
+    {"id": "biomeswevegone:forgotten_forest", "required": false}
+  ],
+  "remove": ["biomeswevegone:weeping_witch_forest"]
+}
