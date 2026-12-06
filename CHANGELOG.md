@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1 — 2026-12-06
+
+- Docs: DESIGN.md names Terra Continental's command `/terracontinental` (it was `/continental`).
+  No change to the mod; built against Terra Continental 0.17.0.
+
 ## 0.1.0 — 2026-12-06
 
 - The biome layout in the mod (user, 2026-12-06: "let's build the mod!"), now the default

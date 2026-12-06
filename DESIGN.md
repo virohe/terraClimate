@@ -343,7 +343,7 @@ A small read-only API that Terra Climate calls:
   for TC, but Terra Climate needs one that doesn't loop back through climate.
 - **Ranges**: crest lines and giant peaks (`GiantRange`), for rain shadow and sharp edges.
 - **Continents**: the list of continents with their land, coasts and the spawn continent
-  (what `/continental continents` reports).
+  (what `/terracontinental continents` reports).
 - **The world**: seed, border radius, sea level.
 - **Lifecycle**: a "plan is building / ready" hook, so the climate grid is computed in the same
   loading screen, shown on the loading map, and saved next to `world_plan.dat`.
@@ -368,7 +368,7 @@ rig run (five seeds, five spawn climates).
   enough; the copies must change too, and `WorldTypeCheck` must agree.
 - Load order: Terra Climate's data has to win over TC's for the moved files, or TC should simply
   stop shipping them once Terra Climate exists.
-- TC's tools that read biomes (`/continental biome_map`, `dump_biomes`, the AFK pregen's stored
+- TC's tools that read biomes (`/terracontinental biome_map`, `dump_biomes`, the AFK pregen's stored
   biomes) keep working, because they read whatever biome source is in place.
 
 ## 7. Biome placement by zone
@@ -559,7 +559,7 @@ defaults. (WorldWeaver's creation-screen setting must stay off, as it already is
 
 "Tests beat eyeballs" applies here too. Each change is judged on:
 
-1. **Map sweeps.** The biome map export (`/continental biome_map_settings … 64000 130 <seed>`)
+1. **Map sweeps.** The biome map export (`/terracontinental biome_map_settings … 64000 130 <seed>`)
    over a fixed set of seeds, at least the two scanned on 2026-11-29 and ideally 10–20. From each:
    - share of each zone, and of the loved biomes (fragment jungle, redwood thicket, rainforest)
    - coverage guarantee: every major climate present within reach, and which fix steps ran
