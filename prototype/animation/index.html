@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terra Climate simulation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a weather service's synoptic chart, explained calmly.
+   IDEA: the forecast loop on the evening weather map — air from the sea crossing the land.
+   PICTURE: the continent map itself, moisture sweeping in on the wind, then rain, heat, zones.
+   COLOUR and TYPE: sea slate-blue, land in muted relief, moisture in bright cyan; Barlow Condensed for titles, Barlow for text.
+   LAYOUT: modest title, the map large, the step controls and a caption under it, notes after. */
+:root{color-scheme:light dark;--bg:light-dark(#eef2f4,#0d1418);--ink:light-dark(#10202a,#e3edf2);--soft:light-dark(#4c5e69,#9db0bb);--card:light-dark(#ffffff,#15212a);--line:light-dark(#cfd9de,#263540);--acc:light-dark(#0b7fa8,#4fd1ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font:600 clamp(32px,4.4vw,48px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 6px;text-wrap:balance}
+h2{font:600 24px/1.1 "Barlow Condensed",sans-serif;margin:28px 0 8px}
+.lede{color:var(--soft);margin:0 0 18px;max-width:68ch}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+.map{position:relative;background:#18303f;border-radius:6px;overflow:hidden;aspect-ratio:var(--ar,1)}
+.map canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:auto}
+.side{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+button{font:500 15px Barlow,sans-serif;min-height:44px;padding:0 14px;border-radius:5px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.now{font:600 20px/1.2 "Barlow Condensed",sans-serif;margin:4px 0}
+.cap{color:var(--soft);margin:0 0 10px;font-size:15px}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.ramp{height:10px;border-radius:3px;margin-top:6px}
+.ramp+div{display:flex;justify-content:space-between;font-size:13px;color:var(--soft)}
+.status{position:absolute;inset:0;display:grid;place-items:center;color:#cfe3ec;font-size:15px}
+ol{padding-left:20px;max-width:70ch}li{margin-bottom:6px}
+.note{font-size:13px;color:var(--soft)}
+@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.map canvas{transition:none}}
+</style>
+</head>
+<body>
+<div class="band">
+<h1>How Terra Climate decides where it rains</h1>
+<p class="lede">The climate model run for one world, step by step: sea air rides the prevailing winds onto the land, rains out against the mountains, and leaves dry country in their lee. Rain and warmth then set each place's climate zone, and the zones pick the biomes.</p>
+<div class="stage">
+  <div class="map" id="map"><canvas id="cv"></canvas><div class="status" id="status">Loading the climate run…</div></div>
+  <div class="side">
+    <div class="steps" id="steps">
+      <button data-v="air" aria-pressed="true">Moist air</button>
+      <button data-v="rain" aria-pressed="false">Rain</button>
+      <button data-v="temp" aria-pressed="false">Warmth</button>
+      <button data-v="zone" aria-pressed="false">Zones</button>
+    </div>
+    <div class="now" id="now">Moist air on the wind</div>
+    <p class="cap" id="cap"></p>
+    <div id="play" hidden>
+      <button id="pp" aria-label="Pause">Pause</button>
+      <input type="range" id="t" min="0" max="0" value="0" aria-label="Simulation step">
+      <div class="note" id="tl"></div>
+    </div>
+    <div id="key"></div>
+  </div>
+</div>
+<h2>What the model does</h2>
+<ol>
+<li><b>Winds by latitude.</b> Trade winds near the equator, westerlies in the middle latitudes, polar easterlies beyond, each bent slightly so no band runs straight. The arrows on the map are these winds.</li>
+<li><b>Sea air moves one cell downwind each step.</b> Over the sea it soaks up water, more where the sea is warm. Over land it loses some as rain every step and gets a little back from forests.</li>
+<li><b>Mountains wring it out.</b> Air rising up a slope rains much harder; air sinking down the far side rains less. That is the rain shadow: wet windward coasts, dry valleys behind the ranges.</li>
+<li><b>Warmth</b> falls with latitude and height, and the sea keeps coasts mild while the interior swings further.</li>
+<li><b>Zones.</b> Warmth and rain together give each place a zone (temperate, boreal, steppe and so on), and the spawn continent is nudged toward a cozy one.</li>
+</ol>
+<p class="note" id="meta"></p>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),st=$('status');
+let D=null,view='air',frame=0,playing=true,timer=null,base=null,lastDraw=0;
+const dec=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const CAPS={
+ air:'Brightness is the water the air carries. Watch it leave the sea on the wind and thin out as it crosses the land.',
+ rain:'Rain over the year, relative to a wet Pacific Northwest coast. Windward slopes are wettest; the lee of each range is dry.',
+ temp:'Mean warmth: cooler toward the poles and with height, milder near the sea.',
+ zone:'Each place’s climate zone, from warmth and rain. Biomes are chosen from these.'};
+const NAMES={air:'Moist air on the wind',rain:'Where the rain falls',temp:'Warmth',zone:'Climate zones'};
+function lerp(a,b,t){return a+(b-a)*t}
+function ramp(stops,v){v=Math.max(0,Math.min(1,v));for(let i=1;i<stops.length;i++){if(v<=stops[i][0]){const a=stops[i-1],b=stops[i],t=(v-a[0])/(b[0]-a[0]||1);return [lerp(a[1],b[1],t),lerp(a[2],b[2],t),lerp(a[3],b[3],t)]}}return stops[stops.length-1].slice(1)}
+const WET=[[0,196,160,92],[0.25,214,200,120],[0.5,120,180,110],[0.75,40,130,110],[1,20,70,140]];
+const TEMP=[[0,90,120,200],[0.35,150,200,220],[0.55,170,210,140],[0.75,235,200,100],[1,210,90,60]];
+function makeBase(){
+  const [h,w]=D.n,land=dec(D.land),ht=dec(D.height);
+  const img=new ImageData(w,h);
+  for(let i=0;i<w*h;i++){
+    const x=i%w,z=(i/w)|0,o=i*4;
+    if(!land[i]){img.data[o]=24;img.data[o+1]=48;img.data[o+2]=63;img.data[o+3]=255;continue}
+    const e=ht[i]/255,l=x>0&&z>0?ht[i-w-1]:ht[i];const sh=Math.max(-1,Math.min(1,(ht[i]-l)/12));
+    const g=lerp(150,232,e)+sh*28;
+    img.data[o]=g*0.86;img.data[o+1]=g*0.9;img.data[o+2]=g*0.78;img.data[o+3]=255}
+  return img}
+function layer(){
+  const [h,w]=D.n,land=D._land;const img=new ImageData(w,h);const b=base.data,d=img.data;
+  let src,zn;
+  if(view==='air')src=D._air[frame];else if(view==='rain')src=D._wet;else if(view==='temp')src=D._temp;else zn=D._zone;
+  for(let i=0;i<w*h;i++){const o=i*4;d[o+3]=255;
+    if(view==='air'){const v=src[i]/255;const a=Math.min(1,v*1.1);
+      d[o]=lerp(b[o],120,a*0.75);d[o+1]=lerp(b[o+1],230,a*0.75);d[o+2]=lerp(b[o+2],255,a*0.85)}
+    else if(!land[i]){d[o]=b[o];d[o+1]=b[o+1];d[o+2]=b[o+2]}
+    else if(zn){const c=D.zones[zn[i]]?D.zones[zn[i]][1]:[128,128,128];const s=b[o]/232;d[o]=c[0]*(0.7+0.3*s);d[o+1]=c[1]*(0.7+0.3*s);d[o+2]=c[2]*(0.7+0.3*s)}
+    else{const c=ramp(view==='rain'?WET:TEMP,src[i]/255);const s=b[o]/232;d[o]=c[0]*(0.72+0.28*s);d[o+1]=c[1]*(0.72+0.28*s);d[o+2]=c[2]*(0.72+0.28*s)}}
+  return img}
+const off=document.createElement('canvas');
+function draw(){
+  if(!D)return;const [h,w]=D.n;const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;
+  cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
+  off.width=w;off.height=h;off.getContext('2d').putImageData(layer(),0,0);
+  ctx.imageSmoothingEnabled=true;ctx.drawImage(off,0,0,cv.width,cv.height);
+  if(view==='air'||view==='rain'){const [wn,wm]=D.windn,sx=cv.width/wm,sz=cv.height/wn;
+    ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1.4*dpr;
+    for(let j=0;j<wn;j++)for(let i=0;i<wm;i++){const k=j*wm+i,u=D.wind[0][k],v=D.wind[1][k],m=Math.hypot(u,v)||1;
+      const cx=(i+.5)*sx,cz=(j+.5)*sz,L=Math.min(sx,sz)*0.32,dx=u/m*L,dz=v/m*L;
+      ctx.beginPath();ctx.moveTo(cx-dx,cz-dz);ctx.lineTo(cx+dx,cz+dz);
+      const a=Math.atan2(dz,dx),hl=5*dpr;ctx.lineTo(cx+dx-hl*Math.cos(a-.5),cz+dz-hl*Math.sin(a-.5));
+      ctx.moveTo(cx+dx,cz+dz);ctx.lineTo(cx+dx-hl*Math.cos(a+.5),cz+dz-hl*Math.sin(a+.5));ctx.stroke()}}
+  if(view==='air'){$('t').value=frame;const s=Math.round(frame/(D._air.length-1)*D.iters);
+    $('tl').textContent='Step '+s+' of '+D.iters+' · each step moves the air one cell ('+D.cell+' blocks) downwind'}}
+function key(){
+  const k=$('key');
+  if(view==='zone'){const used=new Set(D._zone);k.innerHTML='<div class="legend">'+D.zones.map((z,i)=>i===0||!used.has(i)?'':'<span><i style="background:rgb('+z[1].join(',')+')"></i>'+esc(z[0])+'</span>').join('')+'</div>'}
+  else if(view==='rain')k.innerHTML='<div class="ramp" style="background:linear-gradient(90deg,'+WET.map(s=>'rgb('+s.slice(1).join(',')+')').join(',')+')"></div><div><span>Dry</span><span>Wet coast</span></div>';
+  else if(view==='temp')k.innerHTML='<div class="ramp" style="background:linear-gradient(90deg,'+TEMP.map(s=>'rgb('+s.slice(1).join(',')+')').join(',')+')"></div><div><span>−15 °C</span><span>30 °C</span></div>';
+  else k.innerHTML='<div class="ramp" style="background:linear-gradient(90deg,#18303f,#78e6ff)"></div><div><span>Dry air</span><span>Saturated</span></div>'}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function setView(v){view=v;for(const b of $('steps').children)b.setAttribute('aria-pressed',b.dataset.v===v);
+  $('now').textContent=NAMES[v];$('cap').textContent=CAPS[v];$('play').hidden=v!=='air';key();draw();
+  if(v==='air'&&playing)start();else stop()}
+function tick(){frame=(frame+1)%D._air.length;draw()}
+function start(){stop();if(matchMedia('(prefers-reduced-motion: reduce)').matches){frame=D._air.length-1;draw();return}timer=setInterval(tick,140)}
+function stop(){if(timer)clearInterval(timer);timer=null}
+$('steps').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
+$('pp').addEventListener('click',()=>{playing=!playing;$('pp').textContent=playing?'Pause':'Play';$('pp').setAttribute('aria-label',playing?'Pause':'Play');playing?start():stop()});
+$('t').addEventListener('input',e=>{playing=false;$('pp').textContent='Play';stop();frame=+e.target.value;draw()});
+const ro=new ResizeObserver(()=>draw());ro.observe(cv);
+fetch('data.json').then(async r=>{
+  const total=+r.headers.get('content-length')||0;const rd=r.body.getReader();let got=0,parts=[];
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;
+    st.textContent='Loading the climate run… '+(got/1048576).toFixed(1)+' MB'+(total?' of '+(total/1048576).toFixed(1):'')}
+  return JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()))
+}).then(d=>{D=d;D._land=dec(d.land);D._air=d.moisture.map(dec);D._wet=dec(d.wet);D._temp=dec(d.temp);D._zone=dec(d.zone);
+  $('map').style.setProperty('--ar',d.n[1]/d.n[0]);base=makeBase();st.remove();
+  $('t').max=D._air.length-1;
+  $('meta').textContent='Seed '+d.seed+', the Terra Climate prototype’s model (the same tables the mod runs). The map is '+Math.round(d.n[1]*d.cell/1000)+' by '+Math.round(d.n[0]*d.cell/1000)+' km, one pixel per '+d.cell+' blocks, starting at '+d.origin[0]+', '+d.origin[1]+'. North is up.';
+  setView('air')}).catch(e=>{st.textContent='Couldn’t load the climate run.'});
+}
+</script>
+</body>
+</html>

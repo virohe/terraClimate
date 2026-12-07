@@ -7,6 +7,7 @@ import com.terraclimate.climate.ClimateProvider;
 import com.terraclimate.climate.ClimateStore;
 import com.terraclimate.climate.Regions;
 import com.terracontinental.api.ClimateHook;
+import com.terracontinental.plan.LoadingStatus;
 import com.terracontinental.plan.WorldPlan;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -69,8 +70,10 @@ public final class TerraClimate {
         } else {
             int n = 2 * (RADIUS / STEP) + 1;
             int origin = -(RADIUS / STEP) * STEP;
+            LoadingStatus.message("Measuring the land for the climate");
             double[] h = sampleGround(WorldPlan.groundFunction(level), n, origin);
             long t1 = System.nanoTime();
+            LoadingStatus.message("Working out the climate: wind, rain and rain shadow");
             grid = model.run(h, n, STEP, origin, origin, seed);
             grid.tables = TerraClimateConfig.tables();
             grid.regionKm2 = TerraClimateConfig.regionKm2();
@@ -83,7 +86,10 @@ public final class TerraClimate {
         }
         for (String line : grid.report) LOGGER.info("[terra-climate] {}", line);
         ClimateProvider provider = new ClimateProvider(grid, model.lapsePerBlock);
+        provider.ground = WorldPlan.groundFunction(level);
+        provider.sea = level.getSeaLevel();
         if (grid.tables && grid.regionKm2 > 0) {
+            LoadingStatus.message("Laying out the biomes");
             long t2 = System.nanoTime();
             java.util.Set<String> installed = new java.util.HashSet<>();
             level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).keySet()
@@ -93,6 +99,7 @@ public final class TerraClimate {
             LOGGER.info("[terra-climate] biome layout in {} ms", (System.nanoTime() - t2) / 1_000_000L);
             for (String line : regions.report) LOGGER.info("[terra-climate] {}", line);
         }
+        LoadingStatus.message(null);
         active = provider;
         tables = grid.tables ? provider : null;
         ClimateHook.set(provider, seed);

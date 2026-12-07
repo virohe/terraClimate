@@ -45,6 +45,12 @@ public final class ClimateProvider implements ClimateHook.Provider {
     private static final double[] W_HOT_K = {0, 0.38, 0.9, 0.95, 1.6};
     private static final double[] W_HOT = {-1.0, -0.34, -0.12, 0.12, 1.0};
 
+    /**
+     * Terra Continental's ground estimate (height = 128 x its value) and the sea level, for telling a
+     * river biome on dry ground from a real river. Null until the level has loaded.
+     */
+    public volatile net.minecraft.world.level.levelgen.DensityFunction ground;
+    public volatile int sea = 63;
     private final ClimateModel.Result grid;
     /** One-biome regions (biome_placement = regions), or null. */
     public volatile Regions regions;

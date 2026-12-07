@@ -30,10 +30,14 @@ public final class BiomeTables {
     private static final int JITTER = 300;
     private static final int WARP = 260;
 
-    /** Ids whose path contains one of these keep the game's own pick. */
+    /**
+     * Ids whose path contains one of these keep the game's own pick. Not the windswept hills: the game
+     * puts them on rough ground anywhere, which drew strips of them across the climate's forests and
+     * plains; the region's own biome takes that ground.
+     */
     private static final String[] KEEP = {"ocean", "river", "beach", "shore", "peaks", "slopes", "mushroom",
             "caves", "deep_dark", "lush_stacks", "dead_sea", "dacite", "basalt_barrera", "rainbow_beach",
-            "windswept_hills", "windswept_gravelly", "windswept_forest", "stony"};
+            "stony"};
     /**
      * Vanilla's mountain biomes kept by exact id: matching "grove" and "meadow" by substring also kept
      * BWG's temperate grove and Coconino meadow wherever the game had picked them (first tables run).
@@ -70,7 +74,7 @@ public final class BiomeTables {
 
     /** The biome at block (x, z): the zone's pick, or {@code original} where the game's pick stands. */
     public static Holder<Biome> pick(BiomeSource source, Holder<Biome> original, int x, int z, ClimateProvider p) {
-        if (keep(original)) return original;
+        if (keep(original) && !strayRiver(original, x, z, p)) return original;
         Map<String, Holder<Biome>> hs = holders(source);
         if (hs.isEmpty()) return original;
         int jx = x + (int) (JITTER * p.noise(x, z, 0x51F1, 700)), jz = z + (int) (JITTER * p.noise(x, z, 0x51F2, 700));
@@ -97,6 +101,17 @@ public final class BiomeTables {
             if (r < 0) return hs.get(e.id());
         }
         return original;
+    }
+
+    /**
+     * The game's river biome on ground well above the sea: its river noise without a river under it,
+     * which read as a bare clearing in the forest (playtest 2026-12-06). Real rivers lie at sea level.
+     */
+    private static boolean strayRiver(Holder<Biome> b, int x, int z, ClimateProvider p) {
+        var ground = p.ground;
+        if (ground == null || !b.is(net.minecraft.tags.BiomeTags.IS_RIVER)) return false;
+        double h = 128.0 * ground.compute(new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(x, 0, z));
+        return h > p.sea + 3;
     }
 
     /** Hash of the nearest point of a jittered CELL lattice: one value per patch. */

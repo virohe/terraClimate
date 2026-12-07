@@ -3,7 +3,7 @@
   "biomes": "#terra_climate:variety/stands",
   "noise": "stands",
   "scale": 96.0,
-  "glades": 0.15,
+  "glades": 0.07,
   "thick": 0.2,
   "thick_density": 2.0,
   "edge": 0.06

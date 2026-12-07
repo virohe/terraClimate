@@ -119,6 +119,9 @@ ACCENTS = {
 PER_KM2 = 8.0          # one pocket per this much region
 MAX_POCKETS = 4
 POCKET_KM2 = (0.8, 3.0)
+# Open-ground pockets are where villages go: big enough for one with fields round it.
+OPEN_POCKET_KM2 = (2.0, 4.0)
+OPEN_POCKETS = {"minecraft:plains", "minecraft:sunflower_plains", "minecraft:snowy_plains"}
 MIN_REGION_KM2 = 4.0
 GAP = 3                # cells between pockets of one region
 
@@ -188,7 +191,8 @@ def place(geo, c, region, biome_of, seed):
             sc = np.where(free, sc, -np.inf)
             if not np.isfinite(sc).any() or sc.max() <= -1e8:
                 continue
-            target = max(2, int(round((POCKET_KM2[0] + (POCKET_KM2[1] - POCKET_KM2[0]) * u01(mix64(ph ^ 0x5A17))) / km2)))
+            lo_km2, hi_km2 = OPEN_POCKET_KM2 if bid in OPEN_POCKETS else POCKET_KM2
+            target = max(2, int(round((lo_km2 + (hi_km2 - lo_km2) * u01(mix64(ph ^ 0x5A17))) / km2)))
             seed_ix = np.unravel_index(np.argmax(sc), sc.shape)
             pocket = grow_by_score(seed_ix, free, sc, target)
             aid = len(accent_of)

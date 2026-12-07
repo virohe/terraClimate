@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.2.0 — 2026-12-06
+
+The user's 2026-12-06 playtest finds (world 96). Every seed's biomes change a little.
+
+- **Fallen logs only in old forests, and rarer** (TCL-2). An oak log lay in a birch-only Temperate
+  Grove, there were too many, and they read as old growth. They now lie only in old growth birch,
+  old growth pine and spruce taiga, BWG's black, forgotten and overgrowth woodlands, dark forest and
+  redwood thicket, each with its own wood, a third as often. Aspen, maple, zelkova and ebony logs are
+  gone.
+- **Fewer glades** (TCL-4): open glades cover 7% of a forest instead of 15%.
+- **Plains pockets big enough for a village** (TCL-3): plains, sunflower plains and snowy plains
+  pockets are 2-4 km2 (other pockets stay 0.8-3). Prototype and mod changed together.
+- **No windswept strips across the lowlands** (TCL-5): the game's windswept hills, gravelly hills
+  and windswept forest no longer override the climate's biome; the region's own biome takes that
+  rough ground.
+- **No river biome on dry ground** (TI-113): where the game picks a river biome more than 3 blocks
+  above the sea (river noise with no river under it), the climate's biome is used. In world 96 it
+  made a bare "clearing" in a dark forest.
+- **Loading messages** (TI-106): "Measuring the land for the climate", then the climate and biome
+  layout steps, under the loading map.
+- **Climate animation** (TCL-1): `prototype/animation/` is a page that plays the model's run (moist
+  air on the wind, rain, warmth, zones); `frames.py` writes its data from a prototype heightfield.
+- Built against Terra Continental 0.18.0.
+
+
 ## 0.1.1 — 2026-12-06
 
 - Docs: DESIGN.md names Terra Continental's command `/terracontinental` (it was `/continental`).

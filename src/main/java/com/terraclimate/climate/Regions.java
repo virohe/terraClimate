@@ -40,6 +40,9 @@ import java.util.TreeSet;
 public final class Regions {
     static final double USED_PENALTY = 0.8, REGIONAL_SHARE = 0.5, GRAND_MIN_KM2 = 8.0, GRAND_KM2 = 30.0;
     static final double PER_KM2 = 8.0, MIN_REGION_KM2 = 4.0, POCKET_MIN_KM2 = 0.8, POCKET_MAX_KM2 = 3.0;
+    /** Open-ground pockets are where villages go: big enough for one with fields round it. */
+    static final double OPEN_POCKET_MIN_KM2 = 2.0, OPEN_POCKET_MAX_KM2 = 4.0;
+    static final java.util.Set<String> OPEN_POCKETS = java.util.Set.of("minecraft:plains", "minecraft:sunflower_plains", "minecraft:snowy_plains");
     static final int MAX_POCKETS = 4, GAP = 3;
     private static final long G1 = 0x9E3779B97F4A7C15L, G2 = 0xC2B2AE3D27D4EB4FL;
 
@@ -709,7 +712,9 @@ public final class Regions {
                     lo = Math.min(lo, sc[i]);
                 }
                 if (seedCell < 0 || best <= -1e8) continue;
-                int target = Math.max(2, (int) Math.rint((POCKET_MIN_KM2 + (POCKET_MAX_KM2 - POCKET_MIN_KM2) * u01(ClimateModel.mix64(ph ^ 0x5A17))) / c.cellKm2));
+                boolean open = OPEN_POCKETS.contains(opt.biome());
+                double loKm2 = open ? OPEN_POCKET_MIN_KM2 : POCKET_MIN_KM2, hiKm2 = open ? OPEN_POCKET_MAX_KM2 : POCKET_MAX_KM2;
+                int target = Math.max(2, (int) Math.rint((loKm2 + (hiKm2 - loKm2) * u01(ClimateModel.mix64(ph ^ 0x5A17))) / c.cellKm2));
                 int[] pocket = grow(seedCell, free, sc, target, best - lo + 1e-9, n);
                 int aid = accentOf.size();
                 accentOf.add(opt.biome());
