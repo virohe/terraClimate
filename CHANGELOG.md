@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.0 — 2026-12-12
+
+Needs Terra Continental 0.20.0.
+
+- **The climate shows its work on the loading screen** (TI-106). Each step posts a picture
+  through Terra Continental's stage API:
+  - **Measuring the land**: the ground as it is sampled (the coarse pass, then the fine pass
+    near land). The view then zooms onto the land, because at 300 km the continents are specks.
+  - **Carrying moist air in from the sea**: 22 frames of the wind march, as the moisture streams
+    inland.
+  - **Rain and rain shadow**, then **Warmth** (latitude, the sea's mildness, height).
+  - **Climate zones**, in the prototype's colours.
+  - **Laying out the biomes**, each region in its atlas colour.
+  `ClimateModel` takes an optional `Watcher`; tools and tests run it unwatched.
+- Built against Terra Continental 0.20.0 (the stage API), and requires it.
+
 ## 0.2.0 — 2026-12-06
 
 The user's 2026-12-06 playtest finds (world 96). Every seed's biomes change a little.

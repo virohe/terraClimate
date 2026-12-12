@@ -33,7 +33,7 @@ config="${mod_id}.mixins.json"
     modId="terra_continental"
     type="required"
     reason="Terra Climate computes climate from Terra Continental's land and feeds it through TC's climate hook."
-    versionRange="[0.16.0,)"
+    versionRange="[0.20.0,)"
     ordering="AFTER"
     side="BOTH"
 

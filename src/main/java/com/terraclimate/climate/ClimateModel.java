@@ -89,6 +89,23 @@ public final class ClimateModel {
     public double reachKm = 60;
 
     /** The result: per cell (row-major, z north to south). */
+    /**
+     * Watches the model work, for the loading screen (TI-106): the moisture field as the wind march
+     * carries it inland, then the rain and the warmth it settles on. Every method may be skipped.
+     */
+    public interface Watcher {
+        default void moisture(double[] q, boolean[] land, int it, int iters) {}
+
+        default void rain(double[] wet, boolean[] land) {}
+
+        default void warmth(double[] tempSea, double[] rel, boolean[] land) {}
+    }
+
+    /** Frames of the wind march shown on the loading screen. */
+    static final int MARCH_FRAMES = 22;
+    /** Set by Terra Climate on a new world's load; null runs the model unwatched (tools, tests). */
+    public Watcher watcher;
+
     public static final class Result {
         public int n, step, x0, z0;
         public long seed;
@@ -185,6 +202,9 @@ public final class ClimateModel {
             });
             double[] t = q; q = q2; q2 = t;
             t = o; o = o2; o2 = t;
+            if (watcher != null && (it % Math.max(1, iters / MARCH_FRAMES) == 0 || it == iters - 1)) {
+                watcher.moisture(q, land, it, iters);
+            }
         }
 
         // Wetness and temperature at sea level
@@ -197,6 +217,11 @@ public final class ClimateModel {
             maritime[i] = clamp(Math.max(o[i], 0.6 * iso), 0, 1);
             double a = Math.min(90, Math.abs(lat[i]));
             tempSea[i] = t0[i] + (1 - maritime[i]) * Grid.interp(a, contLat, contShift);
+        }
+
+        if (watcher != null) {
+            watcher.rain(wet, land);
+            watcher.warmth(tempSea, rel, land);
         }
 
         // Spawn pull (§5.2)

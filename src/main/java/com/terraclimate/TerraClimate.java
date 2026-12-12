@@ -64,6 +64,7 @@ public final class TerraClimate {
         long seed = level.getSeed();
         ClimateModel model = TerraClimateConfig.model();
         ClimateModel.Result grid = ClimateStore.read(level.getServer(), seed);
+        boolean fresh = grid == null;
         if (grid != null) {
             LOGGER.info("[terra-climate] climate grid read from the world in {} ms; spawn climate {}, biome placement {}",
                     (System.nanoTime() - t0) / 1_000_000L, grid.spawnClimate.name().toLowerCase(), grid.tables ? (grid.regionKm2 > 0 ? "regions " + grid.regionKm2 + " km2" : "tables") : "vanilla");
@@ -71,10 +72,25 @@ public final class TerraClimate {
             int n = 2 * (RADIUS / STEP) + 1;
             int origin = -(RADIUS / STEP) * STEP;
             LoadingStatus.message("Measuring the land for the climate");
+            // The loading screen draws each step as it works (TI-106): the land as it's measured,
+            // the moist air carried in off the sea, the rain, the warmth, the zones, the biomes.
+            paintN = n;
+            paintOrigin = origin;
+            stageStarted = false;
+            painting = true;
             double[] h = sampleGround(WorldPlan.groundFunction(level), n, origin);
+            painting = false;
+            LoadingStatus.prepProgress(0.92f);
             long t1 = System.nanoTime();
             LoadingStatus.message("Working out the climate: wind, rain and rain shadow");
-            grid = model.run(h, n, STEP, origin, origin, seed);
+            model.watcher = new LoadingPictures(n, origin);
+            try {
+                grid = model.run(h, n, STEP, origin, origin, seed);
+            } finally {
+                model.watcher = null;
+            }
+            LoadingPictures.zones(grid, n, origin);
+            LoadingStatus.prepProgress(0.97f);
             grid.tables = TerraClimateConfig.tables();
             grid.regionKm2 = TerraClimateConfig.regionKm2();
             grid.report.add(0, "settings: " + TerraClimateConfig.describe());
@@ -96,10 +112,15 @@ public final class TerraClimate {
                     .forEach(k -> installed.add(k.toString()));
             Regions regions = Regions.compute(grid, grid.regionKm2, installed, model.lapsePerBlock);
             provider.regions = regions;
+            if (fresh) LoadingPictures.biomes(grid, regions);
             LOGGER.info("[terra-climate] biome layout in {} ms", (System.nanoTime() - t2) / 1_000_000L);
             for (String line : regions.report) LOGGER.info("[terra-climate] {}", line);
         }
         LoadingStatus.message(null);
+        if (fresh) {
+            LoadingStatus.prepProgress(1f);
+            LoadingStatus.stagesDone();
+        }
         active = provider;
         tables = grid.tables ? provider : null;
         ClimateHook.set(provider, seed);
@@ -115,8 +136,9 @@ public final class TerraClimate {
         double[] h = new double[n * n];
         boolean[] exact = new boolean[n * n];
         int[] coarse = IntStream.range(0, n * n).filter(i -> (i / n) % 2 == 0 && (i % n) % 2 == 0).toArray();
-        IntStream.of(coarse).parallel().forEach(i -> h[i] = height(ground, i, n, origin));
+        IntStream.of(coarse).parallel().forEach(i -> paintGround(i, h[i] = height(ground, i, n, origin)));
         for (int i : coarse) exact[i] = true;
+        if (painting) viewLand(h, coarse, n);
         boolean[] near = new boolean[n * n];
         for (int i : coarse) {
             if (h[i] < ClimateModel.SEA - 150) continue;
@@ -128,7 +150,7 @@ public final class TerraClimate {
                 }
         }
         int[] fine = IntStream.range(0, n * n).filter(i -> near[i] && !exact[i]).toArray();
-        IntStream.of(fine).parallel().forEach(i -> h[i] = height(ground, i, n, origin));
+        IntStream.of(fine).parallel().forEach(i -> paintGround(i, h[i] = height(ground, i, n, origin)));
         for (int i : fine) exact[i] = true;
         for (int i = 0; i < n * n; i++) {
             if (exact[i]) continue;
@@ -138,9 +160,59 @@ public final class TerraClimate {
             double a = h[z0 * n + x0] * (1 - tx) + h[z0 * n + x1] * tx;
             double b = h[z1 * n + x0] * (1 - tx) + h[z1 * n + x1] * tx;
             h[i] = a * (1 - tz) + b * tz;
+            paintGround(i, h[i]);
         }
         LOGGER.info("[terra-climate] ground sampled at {} of {} cells", coarse.length + fine.length, n * n);
         return h;
+    }
+
+    /** Whether sampleGround paints the loading screen (a new world's load, not the tools). */
+    private static volatile boolean painting;
+
+    private static volatile boolean stageStarted;
+    private static int paintN, paintOrigin;
+
+    /**
+     * A measured cell on the loading screen, in the map's ground colours. The picture starts with
+     * the first cell, not before: the first ground reads wait for the giant peaks to be solved, and
+     * starting earlier would cut the giants' picture short and show a blank one for ~40 s.
+     */
+    private static void paintGround(int i, double h) {
+        if (!painting) return;
+        if (!stageStarted) {
+            synchronized (TerraClimate.class) {
+                if (!stageStarted) {
+                    LoadingStatus.stage("Measuring the land for the climate", paintN, paintN, paintOrigin, paintOrigin, STEP);
+                    LoadingStatus.prepProgress(0.8f);
+                    stageStarted = true;
+                }
+            }
+        }
+        LoadingStatus.paint(i, WorldPlan.color(h <= ClimateModel.SEA, (int) Math.round(h), ClimateModel.SEA));
+    }
+
+    /**
+     * Zooms the loading screen's climate pictures onto the land the coarse pass found, with a
+     * margin: at 300 km the continents are specks (TI-106 smoke test, 2026-12-12).
+     */
+    private static void viewLand(double[] h, int[] measured, int n) {
+        // The middle 90% of the land each way: islets scattered to the grid's edge would otherwise
+        // stretch the box over the whole grid.
+        int[] xs = new int[measured.length], zs = new int[measured.length];
+        int k = 0;
+        for (int i : measured) {
+            if (h[i] <= ClimateModel.SEA) continue;
+            xs[k] = i % n;
+            zs[k++] = i / n;
+        }
+        if (k < 8) return;
+        java.util.Arrays.sort(xs, 0, k);
+        java.util.Arrays.sort(zs, 0, k);
+        int x0 = xs[k / 20], x1 = xs[k - 1 - k / 20], z0 = zs[k / 20], z1 = zs[k - 1 - k / 20];
+        int size = Math.min(n, Math.max(Math.max(x1 - x0, z1 - z0) * 125 / 100, 96));
+        int cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+        int vx = Math.max(0, Math.min(n - size, cx - size / 2)), vz = Math.max(0, Math.min(n - size, cz - size / 2));
+        LoadingStatus.view(vx, vz, size);
     }
 
     private static double height(DensityFunction ground, int i, int n, int origin) {
