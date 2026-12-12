@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.1 — 2026-12-12
+
+Needs Terra Continental 0.22.0.
+
+- **The climate reads Terra Continental's water map** instead of measuring the land itself. Terra
+  Continental now measures the ground on the same 512-block grid and labels the lakes (water the sea
+  does not reach, under its `lake_km2`, 50 km² by default), and gives those lakes land biomes
+  instead of ocean. The climate counts the same lakes as land, so the two agree, and the land is
+  measured once per world, not twice. The climate itself is unchanged: same heights, same lakes.
+  The "Measuring the land" picture on the loading screen now comes from Terra Continental.
+
 ## 0.3.0 — 2026-12-12
 
 Needs Terra Continental 0.20.0.

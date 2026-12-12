@@ -130,6 +130,14 @@ public final class ClimateModel {
      * @param n   cells per side
      */
     public Result run(double[] h, int n, int step, int x0, int z0, long seed) {
+        return run(h, null, n, step, x0, z0, seed);
+    }
+
+    /**
+     * @param lakes water per cell that counts as land (a lake), as Terra Continental's water map
+     *              labels it; null to label lakes here, by {@link #lakeKm2} (the prototype's way)
+     */
+    public Result run(double[] h, boolean[] lakes, int n, int step, int x0, int z0, long seed) {
         Result r = new Result();
         r.n = n;
         r.seed = seed;
@@ -140,8 +148,8 @@ public final class ClimateModel {
         int N = n * n;
         boolean[] land = new boolean[N];
         double[] rel = new double[N];
-        for (int i = 0; i < N; i++) land[i] = h[i] > SEA;
-        fillLakes(land, n, km * km);
+        for (int i = 0; i < N; i++) land[i] = h[i] > SEA || (lakes != null && lakes[i]);
+        if (lakes == null) fillLakes(land, n, km * km);
         for (int i = 0; i < N; i++) rel[i] = land[i] ? Math.max(h[i] - SEA, 0) : 0;
         double[] relief = Grid.gaussian(rel, n, 2.0);
 
